@@ -11,7 +11,7 @@ Auparavant, lorsqu'un élève perdait un objet au collège (gourde, uniforme, ca
 **LostinSchools** remplace ce fonctionnement par une plateforme web claire, rapide et accessible depuis n'importe quel téléphone ou ordinateur :
 1. **L'administration** photographie chaque objet trouvé, indique la zone exacte sur le plan du collège et précise le point de conservation (*Dépôt principal*, *Secrétariat*, *Vie Scolaire*…).
 2. **Les élèves et parents** parcourent le catalogue en ligne, filtrent par catégorie ou zone, puis soumettent une **réquisition** avec un justificatif.
-3. Un **code de retrait unique (`CCP-XXXX`)** est généré, le message apparaît instantanément dans l'espace d'administration et une notification est transmise vers **`hadassavolcimus@gmail.com`**.
+3. Un **code de retrait unique (`CCP-XXXX`)** est généré, le message apparaît instantanément dans l'espace d'administration et une notification est transmise par email
 
 ---
 
