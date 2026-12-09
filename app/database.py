@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import secrets
 import sqlite3
 import threading
 from contextlib import contextmanager
@@ -173,11 +174,32 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+_PUBLIC_ID_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
+
+
+def generate_public_id(length: int = 12) -> str:
+    """Génère un identifiant public aléatoire non devinable pour les URLs."""
+    return "".join(secrets.choice(_PUBLIC_ID_ALPHABET) for _ in range(length))
+
+
+def _backfill_public_ids(conn: DbConnection) -> None:
+    rows = conn.execute(
+        "SELECT id FROM items WHERE public_id IS NULL OR public_id = ''"
+    ).fetchall()
+    for row in rows:
+        item_id = int(row["id"] if isinstance(row, dict) else row[0])
+        conn.execute(
+            "UPDATE items SET public_id = ? WHERE id = ?",
+            (generate_public_id(), item_id),
+        )
+
+
 def _init_schema_postgres(conn: DbConnection) -> None:
     statements = [
         """
         CREATE TABLE IF NOT EXISTS items (
             id SERIAL PRIMARY KEY,
+            public_id TEXT UNIQUE,
             report_type TEXT NOT NULL DEFAULT 'found' CHECK(report_type IN ('found', 'lost')),
             title TEXT NOT NULL,
             category TEXT NOT NULL,
@@ -216,6 +238,8 @@ def _init_schema_postgres(conn: DbConnection) -> None:
             updated_at TEXT NOT NULL
         )
         """,
+        "ALTER TABLE items ADD COLUMN IF NOT EXISTS public_id TEXT",
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_items_public_id ON items(public_id)",
         "CREATE INDEX IF NOT EXISTS idx_items_status ON items(status)",
         "CREATE INDEX IF NOT EXISTS idx_items_zone ON items(zone)",
         "CREATE INDEX IF NOT EXISTS idx_items_category ON items(category)",
@@ -223,6 +247,7 @@ def _init_schema_postgres(conn: DbConnection) -> None:
     ]
     for stmt in statements:
         conn.execute(stmt)
+    _backfill_public_ids(conn)
 
 
 def _init_schema_sqlite(conn: DbConnection) -> None:
@@ -230,6 +255,7 @@ def _init_schema_sqlite(conn: DbConnection) -> None:
         """
         CREATE TABLE IF NOT EXISTS items (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
+            public_id TEXT UNIQUE,
             report_type TEXT NOT NULL DEFAULT 'found' CHECK(report_type IN ('found', 'lost')),
             title TEXT NOT NULL,
             category TEXT NOT NULL,
@@ -273,6 +299,12 @@ def _init_schema_sqlite(conn: DbConnection) -> None:
         CREATE INDEX IF NOT EXISTS idx_claims_item ON claims(item_id);
         """
     )
+    item_cols = {row[1] for row in conn.execute("PRAGMA table_info(items)").fetchall()}
+    if "public_id" not in item_cols:
+        conn.execute("ALTER TABLE items ADD COLUMN public_id TEXT")
+    _backfill_public_ids(conn)
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_items_public_id ON items(public_id)")
+
     claim_cols = {row[1] for row in conn.execute("PRAGMA table_info(claims)").fetchall()}
     if "email_status" not in claim_cols:
         conn.execute("ALTER TABLE claims ADD COLUMN email_status TEXT NOT NULL DEFAULT 'pending'")

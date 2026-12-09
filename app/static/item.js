@@ -2,8 +2,9 @@
 
 function getItemIdFromUrl() {
   const parts = window.location.pathname.split("/").filter(Boolean);
-  const id = Number(parts[parts.length - 1]);
-  return Number.isInteger(id) && id > 0 ? id : null;
+  const raw = parts[parts.length - 1] || "";
+  const id = decodeURIComponent(raw).trim();
+  return /^[a-zA-Z0-9_-]{4,64}$/.test(id) ? id : null;
 }
 
 async function loadItemPage() {
@@ -15,7 +16,7 @@ async function loadItemPage() {
   }
 
   const [{ item }, meta] = await Promise.all([
-    apiFetch(`/api/items/${itemId}`),
+    apiFetch(`/api/items/${encodeURIComponent(itemId)}`),
     apiFetch("/api/meta"),
   ]);
 

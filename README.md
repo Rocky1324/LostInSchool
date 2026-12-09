@@ -11,7 +11,7 @@ Auparavant, lorsqu'un élève perdait un objet au collège (gourde, uniforme, ca
 **LostinSchools** remplace ce fonctionnement par une plateforme web claire, rapide et accessible depuis n'importe quel téléphone ou ordinateur :
 1. **L'administration** photographie chaque objet trouvé, indique la zone exacte sur le plan du collège et précise le point de conservation (*Dépôt principal*, *Secrétariat*, *Vie Scolaire*…).
 2. **Les élèves et parents** parcourent le catalogue en ligne, filtrent par catégorie ou zone, puis soumettent une **réquisition** avec un justificatif.
-3. Un **code de retrait unique (`CCP-XXXX`)** est généré, le message apparaît instantanément dans l'espace d'administration et une notification est transmise vers **`hadassavolcimus@gmail.com`**.
+3. Un **code de retrait unique (`CCP-XXXX`)** est généré, le message apparaît instantanément dans l'espace d'administration et une notification est transmise par email
 
 ---
 
@@ -19,8 +19,7 @@ Auparavant, lorsqu'un élève perdait un objet au collège (gourde, uniforme, ca
 
 ### Côté Élèves & Parents
 - **Catalogue filtrable (`/`)** : recherche par mots-clés, filtres par catégorie, zone du collège et statut (*Disponible au dépôt*, *Réquisitionné*, *Restitué*), avec chargement progressif.
-- **Fiche détaillée (`/objet/{id}`)** : photo de l'objet, lieu de conservation, repère précis sur le **plan schématique du Collège Catts Pressoir** et formulaire de réquisition.
-- **Signalement direct par e-mail** : lien rapide vers `hadassavolcimus@gmail.com` si l'objet recherché n'est pas encore publié.
+- **Fiche détaillée (`/objet/{public_id}`)** : photo de l'objet, lieu de conservation, repère précis sur le **plan schématique du Collège Catts Pressoir** et formulaire de réquisition.
 
 ### Côté Administration (`/admin` & `/admin/ajouter`)
 - **Accès sécurisé par code PIN** (jeton signé HMAC avec expiration).
@@ -55,7 +54,7 @@ plat_formne/
 │   ├── storage.py          # Upload/suppression photos (Supabase Storage ou local)
 │   └── static/
 │       ├── index.html      # Catalogue public (/)
-│       ├── item.html       # Fiche objet & réquisition (/objet/{id})
+│       ├── item.html       # Fiche objet & réquisition (/objet/{public_id})
 │       ├── admin.html      # Espace administrateur (/admin)
 │       ├── admin_add.html  # Ajout d'objet avec photo (/admin/ajouter)
 │       ├── common.js       # Utilitaires partagés, carte campus, SSE

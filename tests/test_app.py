@@ -83,6 +83,10 @@ class LostInSchoolsTests(unittest.TestCase):
         )
         self.assertEqual(create_resp.status_code, 201)
         created = create_resp.json()["item"]
+        self.assertIsInstance(created["id"], str)
+        self.assertGreaterEqual(len(created["id"]), 8)
+        self.assertFalse(created["id"].isdigit())
+        self.assertEqual(self.client.get("/api/items/1").status_code, 404)
         self.assertEqual(created["status"], "available")
         self.assertTrue(created["photo_url"].startswith("/static/uploads/"))
 
@@ -114,6 +118,7 @@ class LostInSchoolsTests(unittest.TestCase):
         dash = self.client.get("/api/admin/dashboard", headers=headers).json()
         matching_claims = [c for c in dash["claims"] if c["id"] == claim["id"]]
         self.assertEqual(len(matching_claims), 1)
+        self.assertEqual(matching_claims[0]["item_id"], created["id"])
         self.assertEqual(matching_claims[0]["proof_description"], "Il y a un porte-clés fusée dedans.")
         self.assertEqual(matching_claims[0]["email_status"], "sent")
 

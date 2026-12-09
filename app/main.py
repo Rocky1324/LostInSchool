@@ -23,6 +23,7 @@ from app.database import (
     CUSTODY_LOCATIONS,
     ITEM_CATEGORIES,
     STATIC_DIR,
+    generate_public_id,
     get_connection,
     get_db_backend,
     init_db,
@@ -80,7 +81,7 @@ def require_admin(x_admin_token: Optional[str] = Header(default=None)) -> str:
 
 def _serialize_item(row: Any, include_secret: bool = False) -> dict[str, Any]:
     data = {
-        "id": int(row["id"]),
+        "id": row["public_id"],
         "report_type": row["report_type"],
         "title": row["title"],
         "category": row["category"],
@@ -103,6 +104,22 @@ def _serialize_item(row: Any, include_secret: bool = False) -> dict[str, Any]:
     if include_secret:
         data["secret_detail"] = row["secret_detail"]
     return data
+
+
+def _serialize_claim(row: Any, item_public_id: Optional[str] = None) -> dict[str, Any]:
+    data = dict(row)
+    if item_public_id is not None:
+        data["item_id"] = item_public_id
+    elif "item_public_id" in data:
+        data["item_id"] = data.pop("item_public_id")
+    return data
+
+
+def _get_item_by_public_id(conn: Any, public_id: str) -> Any:
+    row = conn.execute("SELECT * FROM items WHERE public_id = ?", (public_id,)).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="Objet introuvable.")
+    return row
 
 
 def _generate_claim_code(conn: Any) -> str:
@@ -147,8 +164,8 @@ def index() -> FileResponse:
     return FileResponse(str(STATIC_DIR / "index.html"))
 
 
-@app.get("/objet/{item_id}", include_in_schema=False)
-def item_page(item_id: int) -> FileResponse:
+@app.get("/objet/{public_id}", include_in_schema=False)
+def item_page(public_id: str) -> FileResponse:
     return FileResponse(str(STATIC_DIR / "item.html"))
 
 
@@ -282,10 +299,16 @@ def list_items(
         total = int(conn.execute(count_sql, params).fetchone()["cnt"])
         rows = conn.execute(data_sql, [*params, limit, offset]).fetchall()
         claim_counts_rows = conn.execute(
-            "SELECT item_id, COUNT(*) AS cnt FROM claims WHERE status IN ('pending', 'approved') GROUP BY item_id"
+            """
+            SELECT i.public_id AS public_id, COUNT(*) AS cnt
+            FROM claims c
+            JOIN items i ON i.id = c.item_id
+            WHERE c.status IN ('pending', 'approved')
+            GROUP BY i.public_id
+            """
         ).fetchall()
 
-    claim_counts = {int(r["item_id"]): int(r["cnt"]) for r in claim_counts_rows}
+    claim_counts = {str(r["public_id"]): int(r["cnt"]) for r in claim_counts_rows}
     items = []
     for row in rows:
         item = _serialize_item(row, include_secret=False)
@@ -301,15 +324,13 @@ def list_items(
     }
 
 
-@app.get("/api/items/{item_id}")
-def get_item(item_id: int) -> dict[str, Any]:
+@app.get("/api/items/{public_id}")
+def get_item(public_id: str) -> dict[str, Any]:
     with get_connection() as conn:
-        row = conn.execute("SELECT * FROM items WHERE id = ?", (item_id,)).fetchone()
-        if not row:
-            raise HTTPException(status_code=404, detail="Objet introuvable.")
+        row = _get_item_by_public_id(conn, public_id)
         active_row = conn.execute(
             "SELECT COUNT(*) AS cnt FROM claims WHERE item_id = ? AND status IN ('pending', 'approved')",
-            (item_id,),
+            (int(row["id"]),),
         ).fetchone()
 
     item = _serialize_item(row, include_secret=False)
@@ -345,18 +366,20 @@ async def create_item(
     parsed_y = _parse_coord(map_y)
     photo_url = await save_photo(photo)
     initial_status = "available" if report_type == "found" else "searching"
+    public_id = generate_public_id()
     ts = now_iso()
 
     with get_connection() as conn:
         new_id = conn.insert_returning_id(
             """
             INSERT INTO items (
-                report_type, title, category, description, zone, location_detail,
+                public_id, report_type, title, category, description, zone, location_detail,
                 map_x, map_y, custody_location, secret_detail, photo_url,
                 reporter_name, reporter_role, status, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
+                public_id,
                 report_type,
                 clean_title,
                 category.strip() or "Autres",
@@ -377,17 +400,16 @@ async def create_item(
         )
         row = conn.execute("SELECT * FROM items WHERE id = ?", (new_id,)).fetchone()
 
-    broker.publish("catalog_updated", {"item_id": new_id})
+    broker.publish("catalog_updated", {"item_id": public_id})
     return {"item": _serialize_item(row, include_secret=True)}
 
 
-@app.post("/api/items/{item_id}/claims", status_code=status.HTTP_201_CREATED)
-def create_claim(item_id: int, payload: ClaimCreate) -> dict[str, Any]:
+@app.post("/api/items/{public_id}/claims", status_code=status.HTTP_201_CREATED)
+def create_claim(public_id: str, payload: ClaimCreate) -> dict[str, Any]:
     """Permet à un utilisateur de réquisitionner un objet et notifie l'admin par e-mail."""
     with get_connection() as conn:
-        item = conn.execute("SELECT * FROM items WHERE id = ?", (item_id,)).fetchone()
-        if not item:
-            raise HTTPException(status_code=404, detail="Objet introuvable.")
+        item = _get_item_by_public_id(conn, public_id)
+        internal_item_id = int(item["id"])
         if item["report_type"] != "found":
             raise HTTPException(status_code=400, detail="Impossible de réquisitionner cet élément.")
         if item["status"] in {"returned", "resolved"}:
@@ -419,7 +441,7 @@ def create_claim(item_id: int, payload: ClaimCreate) -> dict[str, Any]:
             ) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
             """,
             (
-                item_id,
+                internal_item_id,
                 code,
                 clean_name,
                 clean_class,
@@ -433,7 +455,7 @@ def create_claim(item_id: int, payload: ClaimCreate) -> dict[str, Any]:
         if item["status"] == "available":
             conn.execute(
                 "UPDATE items SET status = 'claimed', updated_at = ? WHERE id = ?",
-                (ts, item_id),
+                (ts, internal_item_id),
             )
         claim = conn.execute("SELECT * FROM claims WHERE id = ?", (new_claim_id,)).fetchone()
 
@@ -450,9 +472,9 @@ def create_claim(item_id: int, payload: ClaimCreate) -> dict[str, Any]:
         custody_location=item["custody_location"],
     )
 
-    broker.publish("claim_created", {"item_id": item_id, "claim_code": code})
+    broker.publish("claim_created", {"item_id": public_id, "claim_code": code})
     return {
-        "claim": dict(claim),
+        "claim": _serialize_claim(claim, item_public_id=public_id),
         "email_status": email_status,
         "email_detail": email_detail,
         "notify_email": notify_email,
@@ -473,9 +495,9 @@ def admin_dashboard(_token: str = Depends(require_admin)) -> dict[str, Any]:
         item_rows = conn.execute("SELECT * FROM items ORDER BY created_at DESC, id DESC").fetchall()
         claim_rows = conn.execute(
             """
-            SELECT c.*, i.title AS item_title, i.photo_url AS item_photo_url,
-                   i.custody_location AS item_custody_location, i.secret_detail AS item_secret_detail,
-                   i.status AS item_status
+            SELECT c.*, i.public_id AS item_public_id, i.title AS item_title,
+                   i.photo_url AS item_photo_url, i.custody_location AS item_custody_location,
+                   i.secret_detail AS item_secret_detail, i.status AS item_status
             FROM claims c
             JOIN items i ON i.id = c.item_id
             ORDER BY
@@ -485,16 +507,14 @@ def admin_dashboard(_token: str = Depends(require_admin)) -> dict[str, Any]:
         ).fetchall()
 
     return {
-        "db_backend": get_db_backend(),
-        "cloud_storage": is_cloud_storage_enabled(),
         "items": [_serialize_item(r, include_secret=True) for r in item_rows],
-        "claims": [dict(c) for c in claim_rows],
+        "claims": [_serialize_claim(c) for c in claim_rows],
     }
 
 
-@app.patch("/api/admin/items/{item_id}")
+@app.patch("/api/admin/items/{public_id}")
 def admin_update_item(
-    item_id: int,
+    public_id: str,
     payload: AdminItemUpdate,
     _token: str = Depends(require_admin),
 ) -> dict[str, Any]:
@@ -508,30 +528,27 @@ def admin_update_item(
 
     set_clauses = [f"{col} = ?" for col in updates]
     set_clauses.append("updated_at = ?")
-    values = list(updates.values()) + [ts, item_id]
 
     with get_connection() as conn:
-        existing = conn.execute("SELECT id FROM items WHERE id = ?", (item_id,)).fetchone()
-        if not existing:
-            raise HTTPException(status_code=404, detail="Objet introuvable.")
+        existing = _get_item_by_public_id(conn, public_id)
+        internal_id = int(existing["id"])
+        values = list(updates.values()) + [ts, internal_id]
         conn.execute(f"UPDATE items SET {', '.join(set_clauses)} WHERE id = ?", values)
-        updated = conn.execute("SELECT * FROM items WHERE id = ?", (item_id,)).fetchone()
+        updated = conn.execute("SELECT * FROM items WHERE id = ?", (internal_id,)).fetchone()
 
-    broker.publish("catalog_updated", {"item_id": item_id})
+    broker.publish("catalog_updated", {"item_id": public_id})
     return {"item": _serialize_item(updated, include_secret=True)}
 
 
-@app.delete("/api/admin/items/{item_id}")
-def admin_delete_item(item_id: int, _token: str = Depends(require_admin)) -> dict[str, bool]:
+@app.delete("/api/admin/items/{public_id}")
+def admin_delete_item(public_id: str, _token: str = Depends(require_admin)) -> dict[str, bool]:
     with get_connection() as conn:
-        row = conn.execute("SELECT photo_url FROM items WHERE id = ?", (item_id,)).fetchone()
-        if not row:
-            raise HTTPException(status_code=404, detail="Objet introuvable.")
+        row = _get_item_by_public_id(conn, public_id)
         photo_url = row["photo_url"]
-        conn.execute("DELETE FROM items WHERE id = ?", (item_id,))
+        conn.execute("DELETE FROM items WHERE id = ?", (int(row["id"]),))
 
     delete_photo(photo_url)
-    broker.publish("catalog_updated", {"item_id": item_id})
+    broker.publish("catalog_updated", {"item_id": public_id})
     return {"deleted": True}
 
 
@@ -559,7 +576,10 @@ def admin_handle_claim(
             (new_claim_status, payload.admin_note.strip(), ts, claim_id),
         )
 
-        item_id = int(claim["item_id"])
+        internal_item_id = int(claim["item_id"])
+        item_row = conn.execute("SELECT public_id FROM items WHERE id = ?", (internal_item_id,)).fetchone()
+        public_id = item_row["public_id"] if item_row else ""
+
         if payload.action == "complete":
             recipient = f"{claim['claimant_name']} ({claim['claimant_class']})"
             conn.execute(
@@ -568,31 +588,31 @@ def admin_handle_claim(
                 SET status = 'returned', returned_to = ?, returned_at = ?, updated_at = ?
                 WHERE id = ?
                 """,
-                (recipient, ts, ts, item_id),
+                (recipient, ts, ts, internal_item_id),
             )
             conn.execute(
                 "UPDATE claims SET status = 'rejected', updated_at = ? WHERE item_id = ? AND id != ? AND status = 'pending'",
-                (ts, item_id, claim_id),
+                (ts, internal_item_id, claim_id),
             )
         elif payload.action == "approve":
             conn.execute(
                 "UPDATE items SET status = 'claimed', updated_at = ? WHERE id = ?",
-                (ts, item_id),
+                (ts, internal_item_id),
             )
         elif payload.action == "reject":
             remaining = int(
                 conn.execute(
                     "SELECT COUNT(*) AS cnt FROM claims WHERE item_id = ? AND status IN ('pending', 'approved')",
-                    (item_id,),
+                    (internal_item_id,),
                 ).fetchone()["cnt"]
             )
             if remaining == 0:
                 conn.execute(
                     "UPDATE items SET status = 'available', updated_at = ? WHERE id = ? AND status = 'claimed'",
-                    (ts, item_id),
+                    (ts, internal_item_id),
                 )
 
         updated_claim = conn.execute("SELECT * FROM claims WHERE id = ?", (claim_id,)).fetchone()
 
-    broker.publish("claim_updated", {"item_id": item_id, "claim_id": claim_id})
-    return {"claim": dict(updated_claim)}
+    broker.publish("claim_updated", {"item_id": public_id, "claim_id": claim_id})
+    return {"claim": _serialize_claim(updated_claim, item_public_id=public_id)}
