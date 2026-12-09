@@ -101,7 +101,7 @@ Variables disponibles :
 | :--- | :--- | :--- |
 | `CATTS_ADMIN_PIN` | Code PIN d'accès à `/admin` et `/admin/ajouter` | `catts2026` |
 | `CATTS_SESSION_SECRET` | Clé secrète de signature des sessions admin | Clé générée par processus |
-| `CATTS_NOTIFY_EMAIL` | Adresse de réception des réquisitions | `hadassavolcimus@gmail.com` |
+| `CATTS_NOTIFY_EMAIL` | Adresse de réception des réquisitions | - |
 | `DATABASE_URL` | URL PostgreSQL (ex. Supabase / Neon). Vide = SQLite WAL local | — |
 | `SUPABASE_URL` | URL du projet Supabase pour le stockage photo | — |
 | `SUPABASE_SERVICE_KEY` | Clé service Supabase Storage | — |
