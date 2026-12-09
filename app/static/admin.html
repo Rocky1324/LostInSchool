@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f2942" />
+  <title>Espace Admin — LostinSchools</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f2942'/%3E%3Ctext x='32' y='40' font-family='sans-serif' font-size='26' font-weight='800' text-anchor='middle' fill='%23f59e0b'%3ELiS%3C/text%3E%3C/svg%3E"
+  />
+  <link rel="manifest" href="/static/manifest.json" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="/">
+        <div class="brand-badge" aria-hidden="true">LiS</div>
+        <div>
+          <h1>LostinSchools</h1>
+          <p class="subtitle">Collège Catts Pressoir — Administration du Dépôt</p>
+        </div>
+      </a>
+
+      <nav class="nav-tabs" aria-label="Navigation principale">
+        <a class="nav-btn" href="/">Catalogue</a>
+        <a class="nav-btn active" href="/admin">Espace Admin</a>
+        <a class="nav-btn nav-cta" href="/admin/ajouter">+ Ajouter un objet</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div id="adminLoginCard" class="card admin-login-card">
+      <h2>Connexion Administrateur</h2>
+      <p class="muted">
+        Connectez-vous pour consulter les réquisitions reçues, gérer l'inventaire et publier des
+        objets retrouvés.
+      </p>
+      <form id="adminLoginForm" class="admin-login-form">
+        <input
+          type="password"
+          id="adminPinInput"
+          placeholder="Code PIN administrateur"
+          required
+          aria-label="Code PIN administrateur"
+        />
+        <button type="submit" class="btn btn-primary">Se connecter</button>
+      </form>
+      <span id="adminLoginError" class="feedback-msg error"></span>
+    </div>
+
+    <div id="adminPanel" class="hidden">
+      <div class="admin-toolbar">
+        <div class="admin-tabs">
+          <button class="pill active" data-admin-tab="claims">Réquisitions &amp; Messages</button>
+          <button class="pill" data-admin-tab="inventory">Inventaire du dépôt</button>
+        </div>
+        <div class="admin-actions">
+          <a class="btn btn-primary" href="/admin/ajouter">+ Ajouter un objet (Photo)</a>
+          <button class="btn btn-secondary" id="adminRefreshBtn">Actualiser</button>
+          <button class="btn btn-ghost" id="adminLogoutBtn">Déconnexion</button>
+        </div>
+      </div>
+
+      <div id="adminClaimsTab" class="admin-tab-content"></div>
+      <div id="adminInventoryTab" class="admin-tab-content hidden"></div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>LostinSchools</strong> — Collège Catts Pressoir</span>
+      <span>
+        Notifications :
+        <a href="mailto:hadassavolcimus@gmail.com">hadassavolcimus@gmail.com</a>
+      </span>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/static/common.js"></script>
+  <script src="/static/admin.js"></script>
+</body>
+</html>

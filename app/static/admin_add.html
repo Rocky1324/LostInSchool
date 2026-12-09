@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f2942" />
+  <title>Ajouter un objet — LostinSchools</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f2942'/%3E%3Ctext x='32' y='40' font-family='sans-serif' font-size='26' font-weight='800' text-anchor='middle' fill='%23f59e0b'%3ELiS%3C/text%3E%3C/svg%3E"
+  />
+  <link rel="manifest" href="/static/manifest.json" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="/">
+        <div class="brand-badge" aria-hidden="true">LiS</div>
+        <div>
+          <h1>LostinSchools</h1>
+          <p class="subtitle">Collège Catts Pressoir — Administration du Dépôt</p>
+        </div>
+      </a>
+
+      <nav class="nav-tabs" aria-label="Navigation principale">
+        <a class="nav-btn" href="/">Catalogue</a>
+        <a class="nav-btn" href="/admin">Espace Admin</a>
+        <a class="nav-btn nav-cta active" href="/admin/ajouter">+ Ajouter un objet</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div id="adminLoginCard" class="card admin-login-card hidden">
+      <h2>Connexion Administrateur requise</h2>
+      <p class="muted">
+        Seul l'administrateur peut publier des photos d'objets retrouvés dans LostinSchools.
+      </p>
+      <form id="adminLoginForm" class="admin-login-form">
+        <input
+          type="password"
+          id="adminPinInput"
+          placeholder="Code PIN administrateur"
+          required
+          aria-label="Code PIN administrateur"
+        />
+        <button type="submit" class="btn btn-primary">Se connecter</button>
+      </form>
+      <span id="adminLoginError" class="feedback-msg error"></span>
+    </div>
+
+    <div id="adminAddPanel" class="hidden">
+      <div class="breadcrumb-bar">
+        <a href="/admin" class="btn btn-ghost">&larr; Retour à l'Espace Admin</a>
+      </div>
+
+      <div class="card form-card">
+        <div class="form-header">
+          <div>
+            <h2>Ajouter un objet trouvé au catalogue</h2>
+            <p class="muted">
+              Prenez ou importez la photo de l'objet et indiquez son emplacement exact au Collège
+              Catts Pressoir.
+            </p>
+          </div>
+        </div>
+
+        <form id="reportForm" class="report-form">
+          <input type="hidden" id="reportType" name="report_type" value="found" />
+          <input type="hidden" id="mapX" name="map_x" value="" />
+          <input type="hidden" id="mapY" name="map_y" value="" />
+
+          <div class="form-grid">
+            <div class="form-col">
+              <div class="field">
+                <label for="photoInput">Photo de l'objet *</label>
+                <div class="photo-dropzone" id="photoDropzone">
+                  <input
+                    type="file"
+                    id="photoInput"
+                    name="photo"
+                    accept="image/*"
+                    capture="environment"
+                  />
+                  <div id="photoPlaceholder" class="photo-placeholder">
+                    <span class="camera-icon" aria-hidden="true">📷</span>
+                    <strong>Prendre une photo ou choisir une image</strong>
+                    <span>JPG, PNG ou WebP — compression automatique</span>
+                  </div>
+                  <div id="photoPreviewWrap" class="photo-preview-wrap hidden">
+                    <img id="photoPreview" alt="Aperçu de l'objet" />
+                    <button type="button" class="btn-remove-photo" id="removePhotoBtn">
+                      Retirer la photo
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="itemTitle">Nom de l'objet *</label>
+                <input
+                  type="text"
+                  id="itemTitle"
+                  name="title"
+                  required
+                  placeholder="Ex: Gourde bleue, Calculatrice Casio, Pull taille M..."
+                />
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="itemCategory">Catégorie *</label>
+                  <select id="itemCategory" name="category" required></select>
+                </div>
+                <div class="field">
+                  <label for="itemZone">Zone où il a été trouvé *</label>
+                  <select id="itemZone" name="zone" required></select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="locationDetail">Précision sur l'emplacement</label>
+                <input
+                  type="text"
+                  id="locationDetail"
+                  name="location_detail"
+                  placeholder="Ex: Sous le banc près du terrain de basket, Salle 4e A..."
+                />
+              </div>
+
+              <div class="field">
+                <label for="custodyLocation">Où l'objet est-il conservé ? *</label>
+                <select id="custodyLocation" name="custody_location"></select>
+              </div>
+
+              <div class="field">
+                <label for="itemDescription">Description</label>
+                <textarea
+                  id="itemDescription"
+                  name="description"
+                  rows="3"
+                  placeholder="Couleur, marque, état..."
+                ></textarea>
+              </div>
+
+              <div class="field">
+                <label for="secretDetail">
+                  Détail secret de vérification (visible uniquement par l'admin)
+                </label>
+                <input
+                  type="text"
+                  id="secretDetail"
+                  name="secret_detail"
+                  placeholder="Ex: Initiales à l'intérieur, autocollant au dos..."
+                />
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="reporterName">Enregistré par</label>
+                  <input
+                    type="text"
+                    id="reporterName"
+                    name="reporter_name"
+                    placeholder="Ex: M. Toussaint"
+                  />
+                </div>
+                <div class="field">
+                  <label for="reporterRole">Fonction</label>
+                  <select id="reporterRole" name="reporter_role">
+                    <option value="Responsable dépôt">Responsable dépôt</option>
+                    <option value="Surveillant">Surveillant</option>
+                    <option value="Professeur">Professeur</option>
+                    <option value="Secrétariat">Secrétariat</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-col">
+              <div class="field">
+                <label>Désigner l'emplacement précis sur le plan du collège</label>
+                <p class="muted small-note">
+                  Cliquez directement sur la carte pour placer un repère à l'endroit exact.
+                </p>
+                <div class="campus-map-box" id="reportMapBox"></div>
+                <div class="map-coords-bar">
+                  <span id="mapCoordStatus">Aucun repère placé sur le plan</span>
+                  <button type="button" class="link-btn" id="clearPinBtn">Effacer le repère</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-lg" id="submitReportBtn">
+              Publier l'objet dans LostinSchools
+            </button>
+            <span id="reportFeedback" class="feedback-msg" role="status"></span>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>LostinSchools</strong> — Collège Catts Pressoir</span>
+      <span>
+        Notifications :
+        <a href="mailto:hadassavolcimus@gmail.com">hadassavolcimus@gmail.com</a>
+      </span>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/static/common.js"></script>
+  <script src="/static/admin_add.js"></script>
+</body>
+</html>

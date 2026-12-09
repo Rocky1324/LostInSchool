@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f2942" />
+  <title>LostinSchools — Collège Catts Pressoir</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f2942'/%3E%3Ctext x='32' y='40' font-family='sans-serif' font-size='26' font-weight='800' text-anchor='middle' fill='%23f59e0b'%3ELiS%3C/text%3E%3C/svg%3E"
+  />
+  <link rel="manifest" href="/static/manifest.json" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="/">
+        <div class="brand-badge" aria-hidden="true">LiS</div>
+        <div>
+          <h1>LostinSchools</h1>
+          <p class="subtitle">Collège Catts Pressoir — Objets Perdus &amp; Trouvés</p>
+        </div>
+      </a>
+
+      <nav class="nav-tabs" aria-label="Navigation principale">
+        <a class="nav-btn active" href="/">Catalogue</a>
+        <a class="nav-btn" href="/admin">Espace Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="stats-strip" aria-label="Statistiques du dépôt">
+      <div class="stat-card stat-available">
+        <span class="stat-value" id="statAvailable">0</span>
+        <span class="stat-label">Disponibles au dépôt</span>
+      </div>
+      <div class="stat-card stat-claimed">
+        <span class="stat-value" id="statClaimed">0</span>
+        <span class="stat-label">Réquisitions en cours</span>
+      </div>
+      <div class="stat-card stat-returned">
+        <span class="stat-value" id="statReturned">0</span>
+        <span class="stat-label">Objets restitués</span>
+      </div>
+      <div class="stat-card stat-searching">
+        <span class="stat-value" id="statPendingClaims">0</span>
+        <span class="stat-label">Messages à traiter</span>
+      </div>
+    </section>
+
+    <div class="hero-banner">
+      <div>
+        <h2>Retrouvez et réquisitionnez votre objet en ligne</h2>
+        <p>
+          L'administration photographie chaque objet retrouvé au Collège Catts Pressoir et indique
+          son emplacement. Cliquez sur un objet pour ouvrir sa fiche et le réquisitionner.
+        </p>
+      </div>
+      <div class="hero-actions">
+        <a
+          class="btn btn-email"
+          href="mailto:hadassavolcimus@gmail.com?subject=Objet%20perdu%20-%20LostinSchools"
+        >
+          ✉ Signaler une perte (hadassavolcimus@gmail.com)
+        </a>
+      </div>
+    </div>
+
+    <div class="filters-panel">
+      <div class="search-box">
+        <input
+          type="search"
+          id="searchInput"
+          placeholder="Rechercher un objet (ex: gourde, calculatrice, polo, lunettes...)"
+          aria-label="Rechercher un objet"
+        />
+      </div>
+
+      <div class="filter-row">
+        <div class="select-filters">
+          <select id="filterCategory" aria-label="Filtrer par catégorie">
+            <option value="all">Toutes les catégories</option>
+          </select>
+          <select id="filterZone" aria-label="Filtrer par zone">
+            <option value="all">Toutes les zones</option>
+          </select>
+          <select id="filterStatus" aria-label="Filtrer par statut">
+            <option value="all">Tous les statuts</option>
+            <option value="available">Disponible</option>
+            <option value="claimed">Réquisitionné</option>
+            <option value="returned">Restitué</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="itemsGrid" class="items-grid" aria-live="polite"></div>
+    <div id="loadMoreWrap" class="load-more-wrap hidden">
+      <button type="button" class="btn btn-secondary" id="loadMoreBtn">
+        Charger plus d'objets
+      </button>
+    </div>
+
+    <div id="emptyState" class="empty-state hidden">
+      <p class="empty-title">Aucun objet trouvé n'est affiché pour le moment.</p>
+      <p class="empty-desc">
+        Si vous avez perdu un objet, écrivez directement à l'administration à
+        <strong>hadassavolcimus@gmail.com</strong>.
+      </p>
+      <a
+        class="btn btn-primary"
+        href="mailto:hadassavolcimus@gmail.com?subject=Objet%20perdu%20-%20LostinSchools"
+      >
+        ✉ Envoyer un message à hadassavolcimus@gmail.com
+      </a>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>LostinSchools</strong> — Collège Catts Pressoir</span>
+      <span>
+        Contact &amp; notifications :
+        <a href="mailto:hadassavolcimus@gmail.com?subject=Objet%20perdu%20-%20LostinSchools">
+          hadassavolcimus@gmail.com
+        </a>
+      </span>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/static/common.js"></script>
+  <script src="/static/catalog.js"></script>
+</body>
+</html>

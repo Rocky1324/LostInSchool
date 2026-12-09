@@ -1,0 +1,10 @@
+{
+  "name": "LostinSchools — Collège Catts Pressoir",
+  "short_name": "LostinSchools",
+  "description": "Plateforme officielle LostinSchools de gestion des objets perdus et trouvés du Collège Catts Pressoir.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f2942",
+  "lang": "fr"
+}

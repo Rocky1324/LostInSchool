@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f2942" />
+  <title>Fiche objet — LostinSchools</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f2942'/%3E%3Ctext x='32' y='40' font-family='sans-serif' font-size='26' font-weight='800' text-anchor='middle' fill='%23f59e0b'%3ELiS%3C/text%3E%3C/svg%3E"
+  />
+  <link rel="manifest" href="/static/manifest.json" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="/">
+        <div class="brand-badge" aria-hidden="true">LiS</div>
+        <div>
+          <h1>LostinSchools</h1>
+          <p class="subtitle">Collège Catts Pressoir — Objets Perdus &amp; Trouvés</p>
+        </div>
+      </a>
+
+      <nav class="nav-tabs" aria-label="Navigation principale">
+        <a class="nav-btn active" href="/">Catalogue</a>
+        <a class="nav-btn" href="/admin">Espace Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div class="breadcrumb-bar">
+      <a href="/" class="btn btn-ghost">&larr; Retour au catalogue</a>
+    </div>
+
+    <div id="itemDetailCard" class="card">
+      <p class="muted">Chargement de la fiche de l'objet...</p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>LostinSchools</strong> — Collège Catts Pressoir</span>
+      <span>
+        Contact &amp; notifications :
+        <a href="mailto:hadassavolcimus@gmail.com?subject=Objet%20perdu%20-%20LostinSchools">
+          hadassavolcimus@gmail.com
+        </a>
+      </span>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/static/common.js"></script>
+  <script src="/static/item.js"></script>
+</body>
+</html>
