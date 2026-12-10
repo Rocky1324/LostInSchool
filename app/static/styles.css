@@ -24,8 +24,14 @@
   box-sizing: border-box;
 }
 
+html,
 body {
   margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+
+body {
   font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   background: var(--bg);
   color: var(--text);
@@ -234,6 +240,10 @@ body {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  max-width: 100%;
+  text-align: center;
+  white-space: normal;
+  word-break: break-word;
 }
 
 .btn:active {
@@ -353,14 +363,16 @@ textarea:focus {
 }
 
 .select-filters {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  flex-wrap: wrap;
+  width: 100%;
 }
 
 select,
 input[type="text"],
 input[type="password"],
+input[type="search"],
 textarea {
   padding: 9px 12px;
   border: 1px solid var(--border);
@@ -369,12 +381,15 @@ textarea {
   font-family: inherit;
   background: #ffffff;
   color: var(--text);
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Items Grid */
 .items-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
   gap: 16px;
 }
 
@@ -462,6 +477,8 @@ a.btn {
   flex-direction: column;
   gap: 8px;
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .item-category {
@@ -493,6 +510,8 @@ a.btn {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
   font-size: 0.8rem;
   color: var(--muted);
 }
@@ -570,6 +589,7 @@ a.btn {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-width: 0;
 }
 
 .field {
@@ -778,8 +798,13 @@ a.btn {
 
 .modal-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 20px;
+}
+
+.modal-grid > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .modal-photo {
@@ -854,6 +879,7 @@ a.btn {
 .admin-actions {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .admin-list {
@@ -868,9 +894,14 @@ a.btn {
   padding: 16px;
   box-shadow: var(--shadow);
   display: grid;
-  grid-template-columns: 92px 1fr auto;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
   gap: 16px;
   align-items: center;
+}
+
+.admin-row > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .admin-thumb {
@@ -995,14 +1026,85 @@ a.btn {
   .admin-row {
     grid-template-columns: 1fr;
   }
+  .admin-thumb {
+    width: 100%;
+    height: 180px;
+  }
   .admin-row-actions {
     flex-direction: row;
     flex-wrap: wrap;
   }
 }
 
+@media (max-width: 640px) {
+  .container {
+    padding: 0 12px;
+  }
+  .topbar-inner {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  .nav-tabs {
+    width: 100%;
+  }
+  .nav-btn {
+    padding: 7px 12px;
+    font-size: 0.84rem;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .hero-banner {
+    padding: 16px;
+  }
+  .hero-banner h2 {
+    font-size: 1.12rem;
+  }
+  .hero-actions,
+  .hero-actions .btn {
+    width: 100%;
+  }
+  .select-filters {
+    grid-template-columns: 1fr;
+  }
+  .card {
+    padding: 16px;
+  }
+  .admin-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .admin-actions .btn {
+    flex: 1 1 auto;
+  }
+  .footer-inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
 @media (max-width: 520px) {
+  .stats-strip {
+    gap: 8px;
+  }
+  .stat-card {
+    padding: 12px;
+  }
+  .stat-value {
+    font-size: 1.3rem;
+  }
   .field-row {
     grid-template-columns: 1fr;
+  }
+  .admin-login-form {
+    flex-direction: column;
+  }
+  .form-actions .btn {
+    width: 100%;
+  }
+  .toast {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    text-align: center;
   }
 }
